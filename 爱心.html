@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>爱心汇聚-温暖话语弹窗</title>
+    <style>
+        .warm-text {
+            position: fixed;
+            padding: 12px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            z-index: 9999;
+            opacity: 1;
+            transition: all 1.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            width: 160px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            color: black;
+        }
+        .heart-center {
+            position: fixed;
+            font-size: 28px;
+            font-weight: bold;
+            color: #ff3864;
+            z-index: 10000;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        .reset-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            padding: 8px 16px;
+            background-color: #fff;
+            border: 2px solid #ffccd5;
+            border-radius: 20px;
+            color: #ff3864;
+            font-size: 16px;
+            cursor: pointer;
+            z-index: 10001;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        .reset-btn:hover {
+            background-color: #ffccd5;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <button class="reset-btn" id="resetBtn">重新播放</button>
+    <audio id="bgMusic" loop>
+        <source src="http://tmpfiles.org/dl/13607729/-_trim_trim.mp3" type="audio/mpeg">
+        浏览器不支持音频播放
+    </audio>
+
+    <div class="heart-center" id="heartCenterText">我超喜欢你呀！</div>
+
+    <script>
+        // 音乐播放处理
+        function setupAudio() {
+            const audio = document.getElementById('bgMusic');
+
+            // 尝试自动播放
+            audio.play().catch(err => {
+                console.log('自动播放失败，等待用户交互:', err);
+                // 监听任何用户交互来触发播放
+                const enableAudio = () => {
+                    audio.play().then(() => {
+                        console.log('音乐播放成功');
+                    }).catch(err => {
+                        console.log('仍无法播放音乐:', err);
+                    });
+                    // 移除事件监听，避免重复触发
+                    document.removeEventListener('click', enableAudio);
+                    document.removeEventListener('touchstart', enableAudio);
+                };
+
+                // 监听点击和触摸事件
+                document.addEventListener('click', enableAudio);
+                document.addEventListener('touchstart', enableAudio);
+            });
+
+            return audio;
+        }
+
+        // 初始化音乐
+        const audio = setupAudio();
+
+        const MAX_POPUPS = 100;
+        const warmTexts = [
+            "你今天也超棒的呀～",
+            "慢慢来，一切都会变好的",
+            "要好好照顾自己呀",
+            "你的努力，时光都看在眼里",
+            "累了就歇会儿，没关系的",
+            "你真的很优秀，别怀疑自己",
+            "今天也要开开心心呀",
+            "每一份坚持都有意义",
+            "你值得所有温柔与美好",
+            "小小的进步也是胜利呀",
+            "别焦虑，你已经做得很好了",
+            "愿你被世界温柔以待",
+            "今天的你也在闪闪发光",
+            "照顾好情绪，比什么都重要",
+            "慢慢来，花期不同，不必焦虑"
+        ];
+        // 基础颜色保持不变，通过代码调亮
+        const colors = [
+            "#ffd1dc", "#fff0f3", "#ffe4e1", "#fce4ec", "#f8bbd0",
+            "#e1bee7", "#f3e5f5", "#ede7f6", "#d1c4e9", "#c8e6c9",
+            "#e8f5e9", "#c8e6c9", "#b2ebf2", "#e0f7fa", "#b2ebf2"
+        ];
+
+        let popupCount = 0;
+        let isFormingHeart = false;
+        const popupElements = [];
+        let popupInterval; // 声明为全局变量
+
+        function getRandomPos() {
+            const maxX = window.innerWidth - 200;
+            const maxY = window.innerHeight - 100;
+            return {
+                x: Math.random() * maxX,
+                y: Math.random() * maxY
+            };
+        }
+
+        function getHeartPositions(count) {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            const scale = Math.min(window.innerWidth, window.innerHeight) / 2.5;
+            const positions = [];
+
+            for (let i = 0; i < count; i++) {
+                const t = (i / count) * Math.PI * 2;
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+                const screenX = centerX + (x * scale)/16 - 80;
+                const screenY = centerY - (y * scale)/16 - 20;
+                positions.push({ x: screenX, y: screenY });
+            }
+
+            return positions;
+        }
+
+        function createWarmText() {
+            if (isFormingHeart) return;
+
+            const text = document.createElement("div");
+            text.className = "warm-text";
+            text.textContent = warmTexts[Math.floor(Math.random() * warmTexts.length)];
+            // 选择基础颜色并调亮40%
+            const baseColor = colors[Math.floor(Math.random() * colors.length)];
+            const lightColor = lightenColor(baseColor, 40); // 调亮40%
+            text.style.background = lightColor;
+            text.style.border = `1px solid ${lightColor}`;
+
+            const pos = getRandomPos();
+            text.style.left = `${pos.x}px`;
+            text.style.top = `${pos.y}px`;
+
+            document.body.appendChild(text);
+            popupElements.push(text);
+            popupCount++;
+
+            if (popupCount >= MAX_POPUPS) {
+                formHeartShape();
+            }
+        }
+
+        function lightenColor(color, percent) {
+            let R = parseInt(color.substring(1, 3), 16);
+            let G = parseInt(color.substring(3, 5), 16);
+            let B = parseInt(color.substring(5, 7), 16);
+
+            // 增加亮度计算（提高20-40%的亮度）
+            R = Math.floor(R + (255 - R) * percent / 100);
+            G = Math.floor(G + (255 - G) * percent / 100);
+            B = Math.floor(B + (255 - B) * percent / 100);
+
+            // 确保不超过255
+            R = Math.min(R, 255);
+            G = Math.min(G, 255);
+            B = Math.min(B, 255);
+
+            // 转换为16进制并补零
+            const RR = R.toString(16).padStart(2, '0');
+            const GG = G.toString(16).padStart(2, '0');
+            const BB = B.toString(16).padStart(2, '0');
+
+            return `#${RR}${GG}${BB}`;
+        }
+
+        function formHeartShape() {
+            isFormingHeart = true;
+            const heartPositions = getHeartPositions(popupElements.length);
+            const heartCenterText = document.getElementById("heartCenterText");
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+
+            clearInterval(popupInterval);
+
+            // 炸开效果
+            popupElements.forEach((popup, index) => {
+                const randomAngle = Math.random() * Math.PI * 2;
+                const randomDistance = 100 + Math.random() * 150;
+                const explodeX = centerX + Math.cos(randomAngle) * randomDistance;
+                const explodeY = centerY + Math.sin(randomAngle) * randomDistance;
+
+                setTimeout(() => {
+                    popup.style.left = `${explodeX}px`;
+                    popup.style.top = `${explodeY}px`;
+                    popup.style.transform = "scale(0.5)";
+                    popup.style.opacity = 0.3;
+                }, index * 30);
+            });
+
+            // 重组爱心
+            setTimeout(() => {
+                popupElements.forEach((popup, index) => {
+                    const targetPos = heartPositions[index];
+                    // 重组时也使用调亮后的颜色
+                    const baseColor = colors[Math.floor(Math.random() * colors.length)];
+                    const lightColor = lightenColor(baseColor, 40);
+                    popup.style.background = lightColor;
+                    popup.style.border = `1px solid ${lightColor}`;
+
+                    setTimeout(() => {
+                        popup.style.left = `${targetPos.x}px`;
+                        popup.style.top = `${targetPos.y}px`;
+                        popup.style.transform = "scale(1)";
+                        popup.style.opacity = 1;
+                    }, index * 20);
+                });
+
+                // 显示中心文字（修复定位计算）
+                setTimeout(() => {
+                    const textWidth = 200; // 文字容器宽度
+                    const textHeight = 36; // 文字容器高度
+                    heartCenterText.style.left = `${centerX - textWidth/2}px`;
+                    heartCenterText.style.top = `${centerY - textHeight/2}px`;
+                    heartCenterText.style.opacity = 1;
+                }, 1500);
+            }, 2000);
+        }
+
+        // 初始化函数（修复重置功能）
+        function init() {
+            // 清除现有弹窗
+            popupElements.forEach(el => el.remove());
+            popupElements.length = 0;
+            popupCount = 0;
+            isFormingHeart = false;
+
+            // 重置中心文字
+            const heartCenterText = document.getElementById("heartCenterText");
+            heartCenterText.style.opacity = 0;
+
+            // 清除现有定时器并重新创建
+            clearInterval(popupInterval);
+            popupInterval = setInterval(() => {
+                if (!isFormingHeart) createWarmText();
+            }, 100);
+
+            // 立即生成第一个
+            createWarmText();
+
+            // 重置音乐播放
+            audio.currentTime = 0;
+            audio.play().catch(err => console.log('重置后播放失败:', err));
+        }
+
+        // 绑定重新播放按钮事件
+        document.getElementById("resetBtn").addEventListener("click", init);
+
+        // 页面加载时初始化
+        init();
+    </script>
+</body>
+</html>
